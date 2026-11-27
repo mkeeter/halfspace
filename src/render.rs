@@ -459,7 +459,7 @@ pub(crate) async fn render_worker<N: Notify>(
                     let mut shape = gpu
                         .shapes
                         .remove(&(block, ByAddress(scene.shapes.clone())))
-                        .unwrap_or_else(|| RenderShapes::new(&scene, &gpu.gpu));
+                        .unwrap_or_else(|| RenderScene::new(&scene, &gpu.gpu));
 
                     // We'll track render time after buffers are created
                     let start_time;
@@ -522,7 +522,7 @@ pub(crate) async fn render_worker<N: Notify>(
                     // Exports should be a rare (human-time-scale) event, so
                     // we're not optimizing for peak efficiency.
                     let scene = settings.scene();
-                    let mut shapes = RenderShapes::new(scene, &gpu.gpu);
+                    let mut shapes = RenderScene::new(scene, &gpu.gpu);
                     let (data, image_size) = match &settings {
                         RenderSettings::Voxel(vs) => {
                             let mut buf =
@@ -659,12 +659,12 @@ pub struct PixelBuffers {
     >,
 }
 
-struct RenderShapes {
+struct RenderScene {
     shapes: Vec<fidget::wgpu::RenderShape>,
     color: Option<fidget::wgpu::color::RenderColor>,
 }
 
-impl RenderShapes {
+impl RenderScene {
     fn new(scene: &Scene, gpu: &fidget::wgpu::Gpu) -> Self {
         let shapes = scene
             .shapes
@@ -697,7 +697,7 @@ impl RenderShapes {
         } else {
             None
         };
-        RenderShapes { shapes, color }
+        RenderScene { shapes, color }
     }
 }
 
@@ -715,7 +715,7 @@ pub(crate) struct GpuWorker {
     pixel_downfloat_pipeline: wgpu::ComputePipeline,
     pixel_downfloat_bind_group_layout: wgpu::BindGroupLayout,
 
-    shapes: HashMap<ShapeKey, RenderShapes>,
+    shapes: HashMap<ShapeKey, RenderScene>,
 }
 
 type ShapeKey = (BlockIndex, ByAddress<Arc<[Drawable]>>);
@@ -834,7 +834,7 @@ impl GpuWorker {
         &mut self,
         vs: &VoxelRenderSettings,
         voxel_buffers: &mut VoxelBuffers,
-        shapes: &mut RenderShapes,
+        shapes: &mut RenderScene,
     ) -> RgbaImage {
         let VoxelRenderSettings {
             mode,
@@ -978,7 +978,7 @@ impl GpuWorker {
         &mut self,
         vs: &ImageRenderSettings,
         pixel_buffers: &mut PixelBuffers,
-        shapes: &mut RenderShapes,
+        shapes: &mut RenderScene,
     ) -> PixelImage {
         let image_size = self.submit_pixel(vs, pixel_buffers, shapes);
 
@@ -1131,7 +1131,7 @@ impl GpuWorker {
         &mut self,
         vs: &ImageRenderSettings,
         pixel_buffers: &mut PixelBuffers,
-        shapes: &mut RenderShapes,
+        shapes: &mut RenderScene,
     ) -> ImageSize {
         let ImageRenderSettings { mode, view, .. } = vs;
         let image_size = vs.render_size();
